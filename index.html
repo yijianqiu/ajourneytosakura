@@ -1,0 +1,2007 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>樱之扉</title>
+    <!-- 引入中世纪风格字体 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Uncial+Antiqua&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* CSS变量定义 */
+        :root {
+            --transition-duration: 1s;
+            --loading-color: #ff9fb1;
+            --button-hover-scale: 1.05;
+            --button-active-scale: 0.98;
+            --sakura-primary: #ffccd5;
+            --sakura-secondary: #ff9fb1;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            background: #1a1a2e;
+            overflow: hidden;
+            font-family: 'Noto Serif SC', 'Source Han Serif CN', 'SimSun', serif;
+            position: relative;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(120, 119, 198, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255, 204, 213, 0.05) 0%, transparent 50%);
+        }
+
+        /* 主界面容器 */
+        .main-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 500;
+            background: transparent; /* 改为透明背景，显示下方的背景图 */
+            opacity: 1;
+            transition: opacity 1.2s ease-out;
+        }
+        
+        /* 移除主界面图片容器和相关样式 */
+
+        .main-menu.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* 游戏标题 */
+        .game-title {
+            font-size: 4.5rem;
+            color: #ffccd5;
+            margin-bottom: 2rem;
+            text-align: center;
+            text-shadow: 0 0 20px rgba(255, 107, 158, 0.5);
+            letter-spacing: 0.1em;
+            font-weight: 700;
+            position: relative;
+            animation: titleGlow 3s infinite alternate;
+            font-family: 'Uncial Antiqua', 'Noto Serif SC', serif;
+        }
+
+        @keyframes titleGlow {
+            0% { text-shadow: 0 0 20px rgba(255, 107, 158, 0.5); }
+            100% { text-shadow: 0 0 30px rgba(255, 107, 158, 0.8), 0 0 40px rgba(255, 107, 158, 0.4); }
+        }
+
+        .game-title::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #ff6b9e, transparent);
+        }
+
+        /* 副标题 */
+        .game-subtitle {
+            font-size: 1.5rem;
+            color: #ffeedb;
+            margin-bottom: 4rem;
+            text-align: center;
+            opacity: 0.8;
+            letter-spacing: 0.2em;
+            font-family: 'Uncial Antiqua', 'Noto Serif SC', serif;
+        }
+
+        /* 樱花飘落动画 */
+        .sakura-petal {
+            position: absolute;
+            background-color: #ffccd5;
+            width: 15px;
+            height: 15px;
+            border-radius: 15px 0 15px 0;
+            opacity: 0;
+            animation: falling linear infinite;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        @keyframes falling {
+            0% {
+                transform: translateY(-10%) rotate(0deg) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.8;
+                transform: translateY(0) rotate(0deg) scale(1);
+            }
+            100% {
+                transform: translateY(100vh) rotate(360deg) scale(1);
+                opacity: 0;
+            }
+        }
+
+        /* 加载指示器 */
+        .loading-indicator {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading-indicator.active {
+            opacity: 1;
+        }
+
+        .loading-sakura {
+            width: 100%;
+            height: 100%;
+            background-color: var(--loading-color);
+            border-radius: 15px 0 15px 0;
+            animation: spin 1.5s ease-in-out infinite;
+            opacity: 0.8;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg) scale(1);
+            }
+            50% {
+                transform: rotate(180deg) scale(1.2);
+            }
+            100% {
+                transform: rotate(360deg) scale(1);
+            }
+        }
+
+        /* 进度指示器 */
+        .progress-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background-color: rgba(255, 255, 255, 0.1);
+            z-index: 9998;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .progress-container.active {
+            opacity: 1;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #ff9fb1, #ffccd5);
+            width: 0%;
+            transition: width 0.1s linear;
+        }
+
+        /* 开始按钮 - 日式乙女游戏风格 */
+        .start-btn {
+            background: linear-gradient(145deg, rgba(255, 204, 213, 0.15), rgba(255, 107, 158, 0.25));
+            color: #ffccd5;
+            border: 1px solid rgba(255, 204, 213, 0.4);
+            padding: 1.2rem 3rem;
+            font-size: 1.8rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            position: relative;
+            font-family: 'Uncial Antiqua', 'Noto Serif SC', serif;
+            font-weight: 500;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+            transform-origin: center;
+            overflow: hidden;
+            margin-top: 2rem;
+            border-radius: 4px;
+            box-shadow: 
+                0 4px 15px rgba(255, 107, 158, 0.3),
+                0 0 0 1px rgba(255, 204, 213, 0.2) inset,
+                0 0 20px rgba(255, 107, 158, 0.1) inset;
+            overflow: hidden;
+        }
+
+        .start-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px) scale(var(--button-hover-scale));
+            box-shadow: 
+                0 8px 25px rgba(255, 107, 158, 0.5),
+                0 0 0 1px rgba(255, 204, 213, 0.3) inset,
+                0 0 30px rgba(255, 107, 158, 0.2) inset,
+                0 0 20px rgba(255, 159, 177, 0.4);
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+
+        .start-btn:hover::before {
+            left: 100%;
+        }
+
+        .start-btn:active {
+            transform: translateY(-1px) scale(var(--button-active-scale));
+            box-shadow: 
+                0 4px 15px rgba(255, 107, 158, 0.4),
+                0 0 0 1px rgba(255, 204, 213, 0.2) inset,
+                0 0 10px rgba(255, 159, 177, 0.6);
+        }
+
+        /* 点击波纹效果 */
+        .start-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .start-btn:active::after {
+            width: 300px;
+            height: 300px;
+        }
+
+        /* 增强novel-container效果 */
+        #novel-container {
+            mix-blend-mode: normal; /* 将在JS中动态调整 */
+            backdrop-filter: blur(5px);
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.3);
+                0 0 20px rgba(255, 107, 158, 0.1) inset;
+        }
+
+        /* 视觉小说页面容器 */
+        #novel-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        #novel-container.active {
+            opacity: 1;
+        }
+
+        /* 主界面背景图 */
+        .main-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('homepage1.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: 490; /* 低于主菜单的z-index */
+            opacity: 1;
+            transition: opacity 1.2s ease-out;
+        }
+        
+        /* 当主菜单隐藏时，背景完全消失 */
+        .main-menu.hidden ~ .main-background {
+            opacity: 0;
+            display: none; /* 确保完全不显示 */
+        }
+        
+        /* 背景压暗遮罩 */
+        .background-dim {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 940;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .background-dim.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* 场景过渡遮罩 */
+        .scene-transition {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #1a1a2e;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease-in-out;
+        }
+
+        .scene-transition.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* 角色立绘区 */
+        .character-container {
+            position: fixed;
+            bottom: 0;
+            left: 5%;
+            width: 35%;
+            height: 80vh;
+            z-index: 800;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 1.5s ease-out, transform 1.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .character-container.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .character-sprite {
+            width: 100%;
+            height: 100%;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: bottom center;
+            transition: background-image 0.8s ease-in-out;
+        }
+
+        /* 文本框 - 精致优雅风格 */
+        .text-box {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 2rem 3rem 3rem;
+            z-index: 900;
+            background: rgba(26, 26, 46, 0.92);
+            border-top: 2px solid rgba(255, 204, 213, 0.3);
+            box-shadow: 0 -5px 30px rgba(0, 0, 0, 0.3);
+            background-image: 
+                url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='rgba(217, 179, 179, 0.05)' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E"),
+                radial-gradient(circle at 20% 80%, rgba(255, 204, 213, 0.05) 0%, transparent 50%);
+            backdrop-filter: blur(8px);
+        }
+
+        .speaker-name {
+            color: #ff9eaf;
+            font-size: 1.4rem;
+            margin-bottom: 0.8rem;
+            font-weight: 700;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            font-family: 'Playfair Display', serif;
+            letter-spacing: 0.05em;
+            padding-bottom: 0.5rem;
+            width: fit-content;
+            position: relative;
+        }
+
+        .speaker-name::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, #ff6b9e, transparent);
+        }
+
+        .dialogue-text {
+            color: #ffeedb;
+            font-size: 1.5rem;
+            line-height: 1.8;
+            max-width: 800px;
+            text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+            letter-spacing: 0.02em;
+            padding-left: 1rem;
+            position: relative;
+            font-family: 'Noto Serif SC', serif;
+        }
+
+        .dialogue-text::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0.5rem;
+            bottom: 0.5rem;
+            width: 2px;
+            background: linear-gradient(to bottom, rgba(255, 158, 175, 0) 0%, rgba(255, 158, 175, 0.8) 50%, rgba(255, 158, 175, 0) 100%);
+        }
+
+        /* 打字机光标 */
+        .typing-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.5rem;
+            background: #ff6b9e;
+            margin-left: 4px;
+            animation: cursorBlink 0.8s infinite;
+            vertical-align: text-top;
+        }
+
+        @keyframes cursorBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* 关键词高亮 */
+        .highlight {
+            color: #ffccd5;
+            text-shadow: 0 0 10px rgba(255, 107, 158, 0.5);
+            position: relative;
+            transition: all 0.3s ease;
+            padding: 0 2px;
+            font-weight: 600;
+        }
+
+        .highlight:hover {
+            color: #ff9eaf;
+            text-shadow: 0 0 15px rgba(255, 107, 158, 0.7);
+        }
+
+        .highlight::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: #ff6b9e;
+            transform: scaleX(0);
+            transform-origin: right center;
+            transition: transform 0.3s ease;
+            box-shadow: 0 0 8px #ff6b9e;
+        }
+
+        /* 选项容器 - 日式乙女游戏风格 */
+        .options-container {
+            position: fixed;
+            bottom: 32%;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            width: 60%;
+            max-width: 600px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            z-index: 950;
+        }
+
+        .options-container.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateX(-50%) translateY(-10px);
+        }
+
+        .option-btn {
+            background: linear-gradient(145deg, rgba(255, 204, 213, 0.1), rgba(255, 107, 158, 0.2));
+            color: #ffeedb;
+            border: 1px solid rgba(255, 204, 213, 0.3);
+            padding: 1rem 1.5rem;
+            font-size: 1.1rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                0 2px 10px rgba(0, 0, 0, 0.2),
+                0 0 0 1px rgba(255, 204, 213, 0.1) inset;
+            font-family: 'Noto Serif SC', serif;
+            letter-spacing: 0.05em;
+            border-radius: 4px;
+            backdrop-filter: blur(5px);
+        }
+
+        .option-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .option-btn:hover {
+            background: linear-gradient(145deg, rgba(255, 204, 213, 0.2), rgba(255, 107, 158, 0.3));
+            padding-left: 2rem;
+            border-color: rgba(255, 158, 175, 0.5);
+            transform: translateY(-2px);
+            box-shadow: 
+                0 5px 15px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(255, 204, 213, 0.2) inset,
+                0 0 20px rgba(255, 107, 158, 0.1) inset;
+            color: #fff;
+        }
+
+        .option-btn:hover::before {
+            left: 100%;
+        }
+
+        .option-btn:active {
+            transform: translateY(0);
+            box-shadow: 
+                0 2px 5px rgba(0, 0, 0, 0.2),
+                0 0 0 1px rgba(255, 204, 213, 0.1) inset;
+        }
+
+        /* 樱花样式 */
+        .sakura {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 700;
+            animation: fall 8s linear infinite, sway 3s ease-in-out infinite alternate;
+        }
+
+        .sakura.foreground {
+            background: radial-gradient(circle, #ffccd5 0%, #ff9eaf 70%, transparent 100%);
+            opacity: 0.8;
+            animation-duration: 8s, 2s;
+        }
+
+        .sakura.middle {
+            background: radial-gradient(circle, #ffccd5 0%, #ffb6c1 50%, transparent 100%);
+            opacity: 0.5;
+            animation-duration: 12s, 3s;
+        }
+
+        .sakura.background {
+            background: radial-gradient(circle, #ffeedb 0%, #ffccd5 40%, transparent 100%);
+            opacity: 0.3;
+            animation-duration: 16s, 4s;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes sway {
+            0% { transform: translateX(-15px) rotate(0deg); }
+            100% { transform: translateX(15px) rotate(10deg); }
+        }
+
+        .click-sakura {
+            position: absolute;
+            background: radial-gradient(circle, #fff 0%, #ffd7e0 70%, #ff9eaf 100%);
+            border-radius: 50%;
+            box-shadow: 0 0 15px #ff6b9e, 0 0 30px #ff6b9e;
+            opacity: 1;
+            pointer-events: none;
+            animation: fadeOut 1.5s ease-out forwards;
+            z-index: 850;
+        }
+
+        .ripple {
+            position: absolute;
+            border: 2px solid #ffccd5;
+            border-radius: 50%;
+            opacity: 1;
+            pointer-events: none;
+            animation: rippleExpand 1.2s ease-out forwards;
+            z-index: 850;
+        }
+
+        @keyframes fadeOut {
+            to {
+                transform: scale(1.8);
+                opacity: 0;
+            }
+        }
+
+        @keyframes rippleExpand {
+            to {
+                width: 80px;
+                height: 80px;
+                transform: translate(-50%, -50%);
+                opacity: 0;
+            }
+        }
+
+        /* 礼物提示 - 精致优雅风格 */
+        .gift-reveal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ffccd5;
+            font-size: 2.2rem;
+            text-align: center;
+            opacity: 0;
+            z-index: 1000;
+            padding: 2.5rem 4rem;
+            background: rgba(26, 26, 46, 0.95);
+            border: 1px solid rgba(255, 204, 213, 0.4);
+            border-radius: 8px;
+            box-shadow: 
+                0 0 40px rgba(255, 107, 158, 0.3),
+                0 0 0 1px rgba(255, 204, 213, 0.2) inset;
+            transition: opacity 1s ease, transform 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+            text-shadow: 0 2px 10px rgba(255, 107, 158, 0.3);
+            font-family: 'Playfair Display', serif;
+            backdrop-filter: blur(10px);
+        }
+
+        .gift-reveal.active {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1.05);
+            animation: pulse 2s infinite alternate;
+        }
+
+        .gift-desc {
+            font-size: 1.2rem;
+            opacity: 0.8;
+            margin-top: 1rem;
+            display: block;
+            color: #ffeedb;
+            font-family: 'Noto Serif SC', serif;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 40px rgba(255, 107, 158, 0.3); }
+            100% { box-shadow: 0 0 60px rgba(255, 107, 158, 0.5); }
+        }
+
+        /* 移动端适配优化 */
+        @media (max-width: 1024px) {
+            .game-title {
+                font-size: 3.5rem;
+            }
+            
+            .character-container {
+                width: 40%;
+                left: 2%;
+            }
+            
+            .dialogue-text {
+                font-size: 1.3rem;
+            }
+            
+            .options-container {
+                width: 75%;
+                bottom: 35%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-image {
+                width: 200px;
+                height: 130px;
+                margin-bottom: 1.5rem;
+            }
+            
+            .game-title {
+                font-size: 2.8rem;
+            }
+            
+            .game-subtitle {
+                font-size: 1.2rem;
+            }
+            
+            .start-btn {
+                font-size: 1.5rem;
+                padding: 1rem 2rem;
+            }
+            
+            .character-container {
+                width: 50%;
+                height: 60vh;
+                left: 0;
+            }
+            
+            .text-box {
+                padding: 1.5rem 1.5rem 2.5rem;
+            }
+            
+            .dialogue-text {
+                font-size: 1.1rem;
+                line-height: 1.7;
+            }
+            
+            .speaker-name {
+                font-size: 1rem;
+            }
+            
+            .options-container {
+                width: 90%;
+                bottom: 38%;
+            }
+            
+            .option-btn {
+                font-size: 1rem;
+                padding: 0.8rem 1rem;
+            }
+            
+            .gift-reveal {
+                font-size: 1.6rem;
+                padding: 1.5rem 2rem;
+            }
+            
+            .gift-desc {
+                font-size: 1rem;
+            }
+        }
+
+        /* 樱花主题卷轴弹窗 - 符合游戏整体视觉调性 */
+        .scroll-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(255, 248, 250, 0.95);
+            background-image: 
+                radial-gradient(circle at 20px 20px, rgba(255, 107, 158, 0.05) 2px, transparent 0),
+                radial-gradient(circle at 40px 40px, rgba(255, 107, 158, 0.03) 1px, transparent 0);
+            background-size: 60px 60px;
+            border: 1px solid rgba(255, 204, 213, 0.5);
+            border-radius: 8px;
+            padding: 30px;
+            max-width: 70%;
+            max-height: 70%;
+            overflow-y: auto;
+            z-index: 1000;
+            box-shadow: 
+                0 10px 30px rgba(0, 0, 0, 0.15),
+                0 0 40px rgba(255, 107, 158, 0.1);
+            display: none;
+            backdrop-filter: blur(5px);
+            opacity: 0;
+            transition: opacity 0.3s ease-out;
+        }
+
+        /* 卷轴顶部和底部装饰 */
+        .scroll-modal::before,
+        .scroll-modal::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 20px;
+            background: linear-gradient(135deg, rgba(255, 204, 213, 0.3), rgba(255, 248, 250, 0.5), rgba(255, 204, 213, 0.3));
+            box-shadow: 0 0 20px rgba(255, 107, 158, 0.1);
+        }
+
+        .scroll-modal::before {
+            top: 0;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .scroll-modal::after {
+            bottom: 0;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .scroll-modal-content {
+            line-height: 1.8;
+            font-size: 16px;
+            color: #4a3c31;
+            font-family: 'Noto Serif SC', 'Playfair Display', serif;
+            margin: 20px 0;
+            text-align: justify;
+            text-indent: 2em;
+            white-space: pre-wrap;
+            text-shadow: 0 1px 2px rgba(255, 107, 158, 0.1);
+        }
+
+        /* 樱花主题关闭按钮 */
+        .scroll-close {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            background: linear-gradient(135deg, #ff6b9e, #ff8cba);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            color: white;
+            width: 30px;
+            height: 30px;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            z-index: 1001;
+            box-shadow: 
+                0 4px 10px rgba(255, 107, 158, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .scroll-close:hover {
+            background: linear-gradient(135deg, #ff528b, #ff7aa5);
+            transform: scale(1.1);
+            box-shadow: 
+                0 6px 15px rgba(255, 107, 158, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .scroll-close:active {
+            transform: scale(0.95);
+        }
+
+        .scroll-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 999;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease-out;
+        }
+    </style>
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <style>
+        /* 鼠标指针样式 */
+        body {
+            cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6' stroke='%23FF5C7B' stroke-width='1.5' fill='none'/%3E%3Crect x='10.5' y='3' width='3' height='6.5' fill='%23FF5C7B'/%3E%3Crect x='10.5' y='14.5' width='3' height='6.5' fill='%23FF5C7B'/%3E%3Crect x='3' y='10.5' width='6.5' height='3' fill='%23FF5C7B'/%3E%3Crect x='14.5' y='10.5' width='6.5' height='3' fill='%23FF5C7B'/%3E%3C/svg%3E") 12 12, auto;
+        }
+        
+        /* 花瓣拖尾样式 */
+        .mouse-petal {
+            position: absolute;
+            pointer-events: none;
+            border-radius: 50%;
+            z-index: 9999;
+        }
+        
+        /* 发光粒子样式 */
+        .mouse-petal.glow {
+            box-shadow: 0 0 8px 3px rgba(255, 183, 197, 0.9);
+            filter: brightness(1.2);
+        }
+    </style>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Playfair+Display:wght@400;500;700&display=swap">
+</head>
+<body>
+    <!-- 加载指示器 -->
+    <div class="loading-indicator" id="loading-indicator">
+        <div class="loading-sakura"></div>
+    </div>
+    
+    <!-- 进度指示器 -->
+    <div class="progress-container" id="progress-container">
+        <div class="progress-bar" id="progress-bar"></div>
+    </div>
+    <!-- 主界面背景图 -->
+    <div class="main-background" id="main-background"></div>
+
+    <!-- 主界面 -->
+    <div class="main-menu" id="main-menu">
+        <h1 class="game-title">- 樱之扉 -</h1>
+        <p class="game-subtitle">- A journey to Sakura -</p>
+        <button class="start-btn" id="start-btn">Start</button>
+    </div>
+
+    <!-- 视觉小说页面容器 -->
+    <div id="novel-container">
+        <!-- 背景压暗遮罩 -->
+        <div class="background-dim"></div>
+
+        <!-- 场景过渡遮罩 -->
+        <div class="scene-transition"></div>
+
+        <!-- 角色立绘区 -->
+        <div class="character-container">
+            <div class="character-sprite"></div>
+        </div>
+
+        <!-- 文本框（视觉小说核心） -->
+        <div class="text-box">
+            <div class="speaker-name">树灵</div>
+            <div class="dialogue-text">
+                <span class="main-text"></span>
+                <span class="typing-cursor"></span>
+            </div>
+        </div>
+
+        <!-- 选项容器 -->
+        <div class="options-container"></div>
+
+        <!-- 礼物提示 -->
+        <div class="gift-reveal">
+            <span class="gift-name"></span>
+            <span class="gift-desc"></span>
+        </div>
+
+        <!-- 卷轴风格弹窗 -->
+        <div class="scroll-overlay" id="scroll-overlay"></div>
+        <div class="scroll-modal" id="scroll-modal">
+            <button class="scroll-close" id="scroll-close">X</button>
+            <div class="scroll-modal-content" id="scroll-modal-content"></div>
+        </div>
+    </div>
+
+    <!-- 鼠标拖尾特效脚本 -->
+    <script>
+        document.addEventListener('mousemove', (e) => {
+            // 增加花瓣密度
+            const offsetX = (Math.random() - 0.5) * 50;
+            const offsetY = (Math.random() - 0.5) * 50;
+            
+            const distance = Math.sqrt(offsetX * offsetX + offsetY * offsetY);
+            
+            // 生成概率控制（近密远疏）
+            let densityFactor;
+            if (distance < 10) densityFactor = 0.9;  
+            else if (distance < 25) densityFactor = 0.6;  
+            else densityFactor = 0.3;  
+            
+            if (Math.random() > densityFactor) return;
+        
+            const petal = document.createElement('div');
+            petal.classList.add('mouse-petal');
+        
+            // 随机添加发光效果（约30%概率）
+            if (Math.random() < 0.3) {
+                petal.classList.add('glow');
+            }
+        
+            // 花瓣大小
+            const size = distance < 10 ? Math.random() * 7 + 5 : Math.random() * 6 + 3;
+            petal.style.width = `${size}px`;
+            petal.style.height = `${size}px`;
+        
+            // 透明度
+            petal.style.opacity = distance < 10 ? Math.random() * 0.8 + 0.4 : Math.random() * 0.6 + 0.2;
+        
+            petal.style.left = `${e.clientX + offsetX}px`;
+            petal.style.top = `${e.clientY + offsetY}px`;
+        
+            // 樱花粉色系渐变
+            const colors = [
+                'radial-gradient(circle, #FFE6EB 0%, #FFB7C5 100%)',
+                'radial-gradient(circle, #FFD6E0 0%, #FF8DA1 100%)',
+                'radial-gradient(circle, #FFABC8 0%, #FF5C7B 100%)',
+                'radial-gradient(circle, #FFC2D1 0%, #FF7598 100%)'
+            ];
+            petal.style.background = colors[Math.floor(Math.random() * colors.length)];
+        
+            document.body.appendChild(petal);
+        
+            // 动画时长
+            const duration = distance < 10 ? Math.random() * 4 + 3 : Math.random() * 3 + 2;
+            petal.animate([
+                { transform: 'translate(0, 0) rotate(0deg)', opacity: petal.style.opacity },
+                { transform: `translate(${Math.random() * 40 - 20}px, ${Math.random() * 60 + 40}px) rotate(${Math.random() * 360}deg)`, opacity: distance < 10 ? 0.5 : 0.3 },
+                { transform: `translate(${Math.random() * 80 - 40}px, ${Math.random() * 120 + 60}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }
+            ], {
+                duration: duration * 1000,
+                easing: 'cubic-bezier(0.3, 0.8, 0.2, 1)'
+            });
+        
+            setTimeout(() => petal.remove(), duration * 1000);
+        });
+    </script>
+    
+    <script>
+        // 获取DOM元素
+        const mainBackground = document.getElementById('main-background');
+        
+        // 角色立绘配置
+        const characterSprites = {
+            树灵: {
+                normal: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='500' viewBox='0 0 300 500'%3E%3Crect width='300' height='500' fill='%231a1a2e'/%3E%3Ccircle cx='150' cy='180' r='80' fill='%23d9b3b3' opacity='0.8'/%3E%3Cpath d='M120 170 Q150 150 180 170' stroke='%231a1a2e' stroke-width='2' fill='none'/%3E%3Cpath d='M120 200 Q140 220 160 220 Q180 220 200 200' stroke='%231a1a2e' stroke-width='2' fill='none'/%3E%3Cpath d='M50 500 Q150 300 250 500' fill='%232a2a4e'/%3E%3C/svg%3E",
+                smile: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='500' viewBox='0 0 300 500'%3E%3Crect width='300' height='500' fill='%231a1a2e'/%3E%3Ccircle cx='150' cy='180' r='80' fill='%23d9b3b3' opacity='0.8'/%3E%3Cpath d='M120 170 Q150 150 180 170' stroke='%231a1a2e' stroke-width='2' fill='none'/%3E%3Cpath d='M120 210 Q140 230 160 230 Q180 230 200 210' stroke='%231a1a2e' stroke-width='2' fill='none'/%3E%3Cpath d='M50 500 Q150 300 250 500' fill='%232a2a4e'/%3E%3Ccircle cx='130' cy='160' r='5' fill='%231a1a2e'/%3E%3Ccircle cx='170' cy='160' r='5' fill='%231a1a2e'/%3E%3C/svg%3E",
+                serious: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='500' viewBox='0 0 300 500'%3E%3Crect width='300' height='500' fill='%231a1a2e'/%3E%3Ccircle cx='150' cy='180' r='80' fill='%23c9a3a3' opacity='0.8'/%3E%3Cpath d='M120 160 L140 155 M180 155 L200 160' stroke='%231a1a2e' stroke-width='2' fill='none'/%3E%3Cpath d='M140 210 L160 210' stroke='%231a1a2e' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M50 500 Q150 300 250 500' fill='%23252545'/%3E%3C/svg%3E",
+                gentle: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='500' viewBox='0 0 300 500'%3E%3Crect width='300' height='500' fill='%231a1a2e'/%3E%3Ccircle cx='150' cy='180' r='80' fill='%23e0c0c0' opacity='0.9'/%3E%3Cpath d='M125 165 Q150 145 175 165' stroke='%231a1a2e' stroke-width='1.5' fill='none'/%3E%3Cpath d='M130 205 Q150 215 170 205' stroke='%231a1a2e' stroke-width='1.5' fill='none'/%3E%3Cpath d='M50 500 Q150 300 250 500' fill='%232a2a4e'/%3E%3Ccircle cx='135' cy='160' r='4' fill='%231a1a2e' opacity='0.8'/%3E%3Ccircle cx='165' cy='160' r='4' fill='%231a1a2e' opacity='0.8'/%3E%3C/svg%3E"
+            }
+        };
+
+        // 礼物-属性对应表
+        const giftMap = {
+            1: { 
+                name: '光影之钥', 
+                desc: '灰色的钥匙浮现在掌心，一不留神便看不真切，似乎它想遁于光影却受限规则之力。门前浮现一行秘文: 于刹那间倒转永恒，定格面相与存在。',
+                properties: ['observant', 'attentive', 'sentimental', 'detail-oriented']
+            },
+            2: { 
+                name: '温暖之钥', 
+                desc: '棕色的钥匙握于掌中，仿佛能感受到阳光般的温度，是有点怀念的味道啊，不禁这样想的时候，有一个柔软的小小的拥抱突然袭击了。谁？',
+                properties: ['tactile', 'warm-hearted', 'easygoing', 'sensory']
+            },
+            3: { 
+                name: '芬芳之钥', 
+                desc: '蓝色的钥匙隐于袖间便匿去行踪，门扉敞开，小径上漾起一汪澄澈潭水，两侧如玉石的莲枝悄然随风曳荡，试着踏在石板上，接住你的是一阵清幽。',
+                properties: ['sensitive', 'poetic', 'introspective', 'reflective']
+            },
+            4: { 
+                name: '透明之钥', 
+                desc: '透明的钥匙，表面有着细密的银色纹路，你掂了掂，有点沉，用它打开门，却是空白一片的世界。门说，这个世界是需要你自己想象的。',
+                properties: ['relational', 'appreciative', 'natural', 'imaginative']
+            },
+            5: { 
+                name: '悦乐之钥', 
+                desc: '彩带从天而降，好险，你退后一步避让，但是白色钥匙突然跳到了你的手心，磨砂质感、声音清脆，手感很好，虽然门打开了，但还是禁不住用钥匙一直转着门扉的锁孔，挺好玩的。',
+                properties: ['practical', 'realistic', 'unfussy', 'adaptive']
+            }
+        };
+
+        // 对话树
+        const dialogueTree = {
+            start: {
+                text: '旅人啊，我们又见面了。你有没有闻到风里飘着的叶子味？混着点潮湿的泥土气，像谁把一个季节封在了罐子里。',
+                speaker: '树灵',
+                expression: 'normal',
+                highlight: '叶子味',
+                options: [
+                    { text: '嗯，有些像旧书的味道，据说一棵树也就是一座图书馆', next: 'question_past', property: 'sensitive' },
+                    { text: '是吗？路边的叶子落得跟铺了层毯子似的，我刚踩过', next: 'comment_sakura_intro', property: 'observant' },
+                    { text: '伸手接住一片飘下来的叶子，轻轻感受，没有回答树灵', next: 'silence', property: 'reserved' }
+                ],
+                sakuraDensity: 'normal'
+            },
+            question_past: {
+                text: '很有观察力啊，（心虚地用枝条拂了拂树顶）。听说现世里有个画家，他虽然画技高超，但是只能画他自己见过的东西，世人对此有不同的评价，你更赞成哪一方呢？',
+                speaker: '树灵',
+                expression: 'smile',
+                highlight: '心虚地',
+                options: [
+                    { text: '应当逸然绘出虚构的光景，以诗为笔', next: 'no_memory', property: 'poetic' },
+                    { text: '应当据实呈现世界的结构，描摹真实', next: 'fortune', property: 'practical' }
+                ],
+                sakuraDensity: 'slow'
+            },
+            no_memory: {
+                text: '看来你是一个有想象力的旅行家，（叶子飘落得更多了）。那你帮我参谋一下，最近我在装修我的树洞，不知道什么风格比较好呢...',
+                speaker: '树灵',
+                expression: 'gentle',
+                highlight: '装修',
+                options: [
+                    { text: '赛博科技风很好啊，现在都5202年了，也该高端一下哩', next: 'keep_book', property: 'sentimental' },
+                    { text: '自然原木风就很不错，毕竟你是一棵树，看起来天然不突兀', next: 'return_earth', property: 'natural' }
+                ],
+                sakuraDensity: 'very_slow'
+            },
+            fortune: {
+                text: '真是一个稳健的旅行家啊。最近我在琢磨一个公园活动里的谜题，据说奖品有生发剂，咳，这不重要。总之，你帮我想想呗，我只是一棵乖巧的老树罢了。（沉吟）什么东西无形无状，能柔能刚，藏于杯里，也漫山岗？',
+                speaker: '树灵',
+                expression: 'serious',
+                highlight: '稳健',
+                options: [
+                    { text: '我知道答案但是懒得回答你，给你一瓶生发剂，这题算我过关吧', next: 'return_earth', property: 'philosophical' },
+                    { text: '是水，能从杯中倾泻为人解渴，也能成为山涧瀑布，卷土而去', next: 'use_camera', property: 'realistic' }
+                ],
+                sakuraDensity: 'normal'
+            },
+            comment_sakura_intro: {
+                 text: '旅人，请你先帮我看一下这份现世的祈愿吧。',
+                 speaker: '树灵',
+                 expression: 'normal',
+                 highlight: '现世的祈愿',
+                options: [
+                    { text: '好啊，我很乐意', next: 'comment_sakura', property: 'helpful' },
+                    { text: '来都来了，勉为其难帮你看看吧', next: 'comment_sakura', property: 'unfussy' }
+                ],
+                sakuraDensity: 'normal'
+            },
+            comment_sakura: {
+                text: '',
+                speaker: '树灵',
+                expression: 'normal',
+                options: [
+                    { text: '女儿晓棠：早上我给他送了早餐，顺手开窗透气，当时盖碗还在茶盘里，我特意没碰，怕摔了我爸的宝贝', next: 'leaf_light', property: 'introspective' },
+                    { text: '维修师傅老陈：上午我来修网线，蹲在书桌下膝盖不小心顶了下桌腿，好像是有什么声音，没注意', next: 'leaf_heavy', property: 'detail-oriented' },
+                    { text: '学生小周：我中午来帮老师整理手稿，稿子摞起来叠得很高，我记得是有把茶盘往旁边推了一下，但是绝对没有掉下去', next: 'leaf_heart', property: 'philosophical' }
+                ],
+                sakuraDensity: 'medium'
+            },
+            leaf_light: {
+                text: '好啦，悄悄告诉你，没有任何人拿走茶碗。 说到茶，武侠小说里茶馆是个有趣的地方，你觉得哪门武学取向更强？',
+                speaker: '树灵',
+                expression: 'smile',
+                highlight: '武侠',
+                options: [
+                    { text: '当是唯快不破，剑影翩迁，洞穿万里风云', next: 'keep_book', property: 'sentimental' },
+                    { text: '应是以力破巧，雷霆万钧，以身撼九重天', next: 'return_earth', property: 'natural' }
+                ],
+                sakuraDensity: 'very_slow'
+            },
+            leaf_heavy: {
+                text: '你离真相有点距离哦，嘻嘻。如果要装饰阳台，不考虑地域温度等因素，你喜欢怎么样的装饰植物？',
+                speaker: '树灵',
+                expression: 'normal',
+                highlight: '真相',
+                options: [
+                    { text: '选薄荷、绿萝这种好养的，只要有点绿意就舒心了', next: 'value_broken', property: 'appreciative' },
+                    { text: '即使是难打理的植物也会选择，按理想的样子打造', next: 'prefer_complete', property: 'idealistic' }
+                ],
+                sakuraDensity: 'normal'
+            },
+            prefer_complete: {
+                text: '看来你很有想法。阿千租了一套老房子，发现门口信箱每天都有张没地址的卡片，只画了一个月亮，没有别的东西。你觉得这是怎么回事？',
+                speaker: '树灵',
+                expression: 'gentle',
+                highlight: '很有想法',
+                options: [
+                    { text: '隔壁住户的小孩画的，他以为画个月亮就能把卡片寄给月亮', next: 'print_photos', property: 'detail-oriented' },
+                    { text: '可能阿千要变身狼人了，祝她好运吧', next: 'digital_photos', property: 'unfussy' }
+                ],
+                sakuraDensity: 'slow'
+            },
+            leaf_heart: {
+                text: '你离真相很近了哦，嘿嘿。常去的小店换了招牌，你会觉得？',
+                speaker: '树灵',
+                expression: 'serious',
+                highlight: '嘿嘿',
+                options: [
+                    { text: '有点怀念过去的味道，会打听原来的老板去哪了', next: 'remember_person', property: 'relational' },
+                    { text: '虽然怅然但也会隐约期待新店是否更好', next: 'relate_self', property: 'reflective' }
+                ],
+                sakuraDensity: 'slow'
+            },
+            relate_self: {
+                text: '关于善意的谎言，你更认同？',
+                speaker: '树灵',
+                expression: 'gentle',
+                highlight: '善意',
+                options: [
+                    { text: '谎言就是谎言，虽然善良，也是不能容忍的', next: 'smell_memory', property: 'sensitive' },
+                    { text: '善意的谎言是一件很正常的事，没有非黑即白', next: 'indifferent_warmth', property: 'natural' }
+                ],
+                sakuraDensity: 'very_slow'
+            },
+            silence: {
+                text: '（继续说）细细感受也是很好的，你喜欢夏夜还是冬日？',
+                speaker: '树灵',
+                expression: 'serious',
+                highlight: '很好',
+                options: [
+                    { text: '如果能独自赏漫天繁星，我则钟爱微风清凉的夏夜', next: 'what_see', property: 'imaginative' },
+                    { text: '如果能和伙伴一起打雪仗，我喜欢在冬日暖阳下奔跑', next: 'look_sakura', property: 'realistic' }
+                ],
+                sakuraDensity: 'slow'
+            },
+            what_see: {
+                text: '希望风不会吹跑萤火虫。你觉得，樱花飘落时的速度是多少？',
+                speaker: '树灵',
+                expression: 'smile',
+                highlight: '樱花飘落',
+                options: [
+                    { text: '这我知道，秒速五厘米', next: 'soft_company', property: 'hopeful' },
+                    { text: '这取决于我想让它什么速度', next: 'daily_object', property: 'practical' }
+                ],
+                sakuraDensity: 'medium'
+            },
+            look_sakura: {
+                text: '希望严寒不会冻坏房屋... 如果你是饮品研发师，你想研究什么口味的饮品？',
+                speaker: '树灵',
+                expression: 'normal',
+                highlight: '口味',
+                options: [
+                    { text: '晨露青柚暖萃，观察到上班族需要提神却怕咖啡苦涩，用鲜萃咖啡作为基底，加青柚汁中和，配茉莉茶汤', next: 'remember_person', property: 'observant' },
+                    { text: '椰香乌龙气泡茶，好奇茶和热带元素会发生什么碰撞，冰镇乌龙混椰乳加入荔枝乳酸菌气泡，打造新奇口感', next: 'use_camera', property: 'curious' }
+                ],
+                sakuraDensity: 'normal'
+            },
+            keep_book: {
+                text: '行，我听你的。如果让你用一种东西代替日记，你会选择什么？',
+                speaker: '树灵',
+                expression: 'normal',
+                highlight: '代替',
+                options: [
+                    { text: '用图像代替，毕竟光影的信息量很大', next: 'use_camera', property: 'observant' },
+                    { text: '用音乐代替，只想保留那一份心情', next: 'write_diary', property: 'introspective' }
+                ],
+                sakuraDensity: 'slow'
+            },
+            write_diary: {
+                text: '周末午后，你在整理杂物，发现角落里放着两样东西：一个装着半束不太精神的但仍有淡淡香味的鲜切花的玻璃瓶，旁边是盛着切块水果的瓷盘。你会先整理花瓶，还是先拿起瓷盘？',
+                speaker: '树灵',
+                expression: 'gentle',
+                highlight: '两样东西',
+                options: [
+                    { text: '先整理花瓶，打理一下花枝和枯叶', next: 'scent_mood', property: 'poetic' },
+                    { text: '先观察瓷盘，水果如不新鲜就扔掉', next: 'scent_casual', property: 'practical' }
+                ],
+                sakuraDensity: 'very_slow'
+            },
+            return_earth: {
+                text: '原来你是这样想的。 话说，天冷的时候，你喜欢裹着暖暖的东西吗？',
+                speaker: '树灵',
+                expression: 'smile',
+                highlight: '暖暖的东西',
+                options: [
+                    { text: '当然了，最好在被窝里来杯热可可', next: 'like_warmth', property: 'tactile' },
+                    { text: '还好啦，我比较抗冻，穿短袖吃冰淇淋也没问题', next: 'indifferent_warmth', property: 'unfussy' }
+                ],
+                sakuraDensity: 'medium'
+            },
+            indifferent_warmth: {
+                text: '好的吧。我问你，星星多少克？十六克，因为星巴克，哈哈哈哈哈！',
+                speaker: '树灵',
+                expression: 'normal',
+                highlight: '哈哈哈哈哈',
+                options: [
+                    { text: '不儿，你让我冷到了', next: 'daily_object', property: 'unfussy' },
+                    { text: '哈哈哈哈哈哈哈哈哈哈哈', next: 'digital_photos', property: 'realistic' }
+                ],
+                sakuraDensity: 'slow'
+            },
+            value_broken: {
+                text: '我知道了。 你在烹饪的时候，喜欢怎么处理食材？',
+                speaker: '树灵',
+                expression: 'serious',
+                highlight: '处理',
+                options: [
+                    { text: '保留食材的本味，鲜甜的滋味胜过调味料的干涉', next: 'smell_memory', property: 'sensitive' },
+                    { text: '注重食材的搭配，用多重层次的叠加取悦味蕾', next: 'object_memory', property: 'attentive' }
+                ],
+                sakuraDensity: 'slow'
+            },
+            // 重写object_memory节点以确保定义正确
+            object_memory: {
+                text: '你怎么看待物件的磨损，如磨圆的杯柄，褪色的围巾？',
+                speaker: '树灵',
+                expression: 'gentle',
+                highlight: '磨损',
+                options: [
+                    { text: '喜欢保留用旧的物品，习惯了，觉得很契合', next: 'daily_object', property: 'relational' },
+                    { text: '除了有特殊意义的，一般旧了就换了', next: 'digital_photos', property: 'practical' }
+                ],
+                sakuraDensity: 'very_slow'
+            },
+            remember_person: {
+                text: '原来如此。如果你为派对布置装饰，你更倾向哪种设计？',
+                speaker: '树灵',
+                expression: 'normal',
+                highlight: '你',
+                options: [
+                    { text: '通过细节装饰营造温馨氛围，让大家享受惬意时刻', next: 'soft_company', property: 'relational' },
+                    { text: '布置互动道具结合趣味设计，让大家释放鲜活能量', next: 'activity_company', property: 'sensory' }
+                ],
+                sakuraDensity: 'very_slow'
+            },
+            activity_company: {
+                text: '和你做朋友很开心！在打造日常使用的书桌角落时，你会如何设计让这个空间合心意？',
+                speaker: '树灵',
+                expression: 'smile',
+                highlight: '开心',
+                options: [
+                    { text: '精心挑选木纹书桌，摆上针织桌垫和绿植，暖光白灯，播放白噪音', next: 'cashmere_love', property: 'sensory' },
+                    { text: '普通桌子摆常用物品，按顺手方式摆放，能轻松做事和放空即可', next: 'cotton_love', property: 'easygoing' }
+                ],
+                sakuraDensity: 'medium'
+            },
+            use_camera: {
+                text: '（用树枝比耶）那我们拍张合照吧~ 大象走入酒吧，它会对调酒师说什么？',
+                speaker: '树灵',
+                expression: 'smile',
+                highlight: '合照',
+                options: [
+                    { text: '它会说：“那我们拍张合照吧~”', next: 'print_photos', property: 'detail-oriented' },
+                    { text: '大象不会说话', next: 'digital_photos', property: 'practical' }
+                ],
+                sakuraDensity: 'normal'
+            },
+            like_warmth: {
+                text: '明白了。刚买了一堆新鲜水果回家，准备处理好放在桌子上当零食时，你会怎么做？',
+                speaker: '树灵',
+                expression: 'normal',
+                highlight: '明白了',
+                options: [
+                    { text: '一个一个把水果去皮，用软布擦干，分类装在常用的果盘里', next: 'cashmere_love', property: 'tactile' },
+                    { text: '找个盆把水果冲洗干净，沥干放在一起，直接拿着吃', next: 'cotton_love', property: 'easygoing' }
+                ],
+                sakuraDensity: 'slow'
+            },
+            smell_memory: {
+                text: '懂啦。如果你要设计个人名片，你更偏向哪种？',
+                speaker: '树灵',
+                expression: 'serious',
+                highlight: '名片',
+                options: [
+                    { text: '多彩手绘涂鸦，手写体彰显活泼个性', next: 'scent_mood', property: 'poetic' },
+                    { text: '简约深色基底，极简排版冷静克制', next: 'scent_casual', property: 'sober' }
+                ],
+                sakuraDensity: 'medium'
+            },
+            soft_company: {
+                text: '我知道你有一颗柔软的内心。在红桃皇后的玫瑰花园里，园丁们正在把白玫瑰涂成红色，你发现有一朵白玫瑰向你求救，你会帮它保守秘密还是告诉皇后？',
+                speaker: '树灵',
+                expression: 'smile',
+                highlight: '玫瑰',
+                options: [
+                    { text: '帮白玫瑰藏进灌木丛，打翻油漆桶引开园丁', next: 'round_doll', property: 'imaginative' },
+                    { text: '劝皇后留白玫瑰作点缀，称显花园特别', next: 'daily_object', property: 'practical' }
+                ],
+                sakuraDensity: 'very_slow'
+            },
+            // 最终分支
+            print_photos: { 
+                text: '好啦，我送你一块黑曜晶石，把它砸开就会有钥匙出现了。再见啦', 
+                speaker: '树灵', 
+                expression: 'normal', 
+                next: 'end', 
+                sakuraDensity: 'slow' 
+            },
+            cashmere_love: { 
+                text: '把这个小木盒的铜扣打开吧，钥匙就卧在绒布上。再见啦', 
+                speaker: '树灵', 
+                expression: 'smile', 
+                next: 'end', 
+                sakuraDensity: 'normal' 
+            },
+            scent_mood: { 
+                text: '给你一罐子樱花花瓣，把它熬成糖浆，加点色素，再捏出喜欢的形状就是钥匙了。再见啦', 
+                speaker: '树灵', 
+                expression: 'serious', 
+                next: 'end', 
+                sakuraDensity: 'medium' 
+            },
+            round_doll: { 
+                text: '你温柔又富奇想，梦如彩糖罐，从那取把琉璃钥匙吧。再见啦', 
+                speaker: '树灵', 
+                expression: 'smile', 
+                next: 'end', 
+                sakuraDensity: 'very_slow' 
+            },
+            digital_photos: { 
+                text: '我有一本珍藏的冷笑话全集，请你讲给100个人听，99个人笑了才能获得钥匙！......开玩笑的，再见啦', 
+                speaker: '树灵', 
+                expression: 'normal', 
+                next: 'end', 
+                sakuraDensity: 'normal' 
+            },
+            cotton_love: { 
+                text: '自在且随心吧，时间也会放慢的，当这盆植物萌芽的时候，钥匙也破土而出。再见啦', 
+                speaker: '树灵', 
+                expression: 'normal', 
+                next: 'end', 
+                sakuraDensity: 'slow' 
+            },
+            scent_casual: { 
+                text: '钥匙吗？我放在你的洗衣凝珠里了，什么？你不用凝珠？去超市买一桶。什么啊，你不信？我可是树灵，总之钥匙就在那...', 
+                speaker: '树灵', 
+                expression: 'serious', 
+                next: 'end', 
+                sakuraDensity: 'medium' 
+            },
+            daily_object: { 
+                text: '这里有一团棉线球，把它解开吧，钥匙会破茧而出。再见啦', 
+                speaker: '树灵', 
+                expression: 'normal', 
+                next: 'end', 
+                sakuraDensity: 'normal' 
+            },
+            end: { 
+                text: '你的心已经选好了方向... 那把藏着答案的钥匙，该带着它的故事出现了。', 
+                speaker: '树灵', 
+                expression: 'serious', 
+                sakuraDensity: 'dense' 
+            }
+        };
+
+        // 全局变量
+        let currentNode = 'start';
+        let sakuraInterval;
+        let isProcessing = false;
+        let userProperties = [];
+        let isFirstLoad = true;
+
+        // DOM元素
+        const sceneTransition = document.querySelector('.scene-transition');
+        const characterContainer = document.querySelector('.character-container');
+        const characterSprite = document.querySelector('.character-sprite');
+        const speakerName = document.querySelector('.speaker-name');
+        const mainText = document.querySelector('.main-text');
+        const typingCursor = document.querySelector('.typing-cursor');
+        const optionsContainer = document.querySelector('.options-container');
+        const giftReveal = document.querySelector('.gift-reveal');
+        const giftName = document.querySelector('.gift-name');
+        const giftDesc = document.querySelector('.gift-desc');
+        const backgroundDim = document.querySelector('.background-dim');
+
+        // 场景过渡效果
+        function triggerTransition(callback) {
+            sceneTransition.classList.add('active');
+            // 过渡时生成额外樱花
+            for (let i = 0; i < 30; i++) {
+                const layer = Math.random() < 0.3 ? 'foreground' : (Math.random() < 0.5 ? 'middle' : 'background');
+                createSakura(layer, '5-15', '2-4', true);
+            }
+            setTimeout(() => {
+                callback();
+                setTimeout(() => {
+                    sceneTransition.classList.remove('active');
+                }, 500);
+            }, 800);
+        }
+
+        // 设置樱花密度
+        function setSakuraDensity(density) {
+            clearInterval(sakuraInterval);
+            const intervals = {
+                very_slow: 2000,
+                slow: 1000,
+                normal: 600,
+                medium: 300,
+                dense: 150
+            };
+            const intervalTime = intervals[density] || 600;
+            sakuraInterval = setInterval(() => {
+                const layer = Math.random();
+                if (layer < 0.3) createSakura('foreground', '8-12', '10-20');
+                else if (layer < 0.7) createSakura('middle', '5-8', '15-25');
+                else createSakura('background', '3-5', '20-30');
+            }, intervalTime);
+        }
+
+        // 创建樱花
+        function createSakura(layer, sizeRange, durationRange, isTransition = false) {
+            const sakura = document.createElement('div');
+            sakura.classList.add('sakura', layer);
+            const [minSize, maxSize] = sizeRange.split('-').map(Number);
+            const size = Math.random() * (maxSize - minSize) + minSize;
+            sakura.style.width = `${size}px`;
+            sakura.style.height = `${size}px`;
+            
+            // 随机水平位置，过渡樱花从中心扩散
+            const leftPos = isTransition 
+                ? `${window.innerWidth / 2}px` 
+                : `${Math.random() * 100}vw`;
+            sakura.style.left = leftPos;
+            
+            // 垂直位置，普通樱花从顶部外进入
+            const topPos = isTransition 
+                ? `${window.innerHeight / 2}px` 
+                : `${-Math.random() * 50}px`;
+            sakura.style.top = topPos;
+            
+            // 初始旋转角度
+            const angle = (Math.random() * 40 - 20) * Math.PI / 180;
+            sakura.style.transform = `rotate(${angle}rad)`;
+            
+            // 动画时长
+            const [minDur, maxDur] = durationRange.split('-').map(Number);
+            const duration = Math.random() * (maxDur - minDur) + minDur;
+            sakura.style.animationDuration = `${duration}s`;
+            
+            document.body.appendChild(sakura);
+            // 过渡樱花单独设置移除时间
+            const removeTime = isTransition ? 1500 : duration * 1000;
+            setTimeout(() => sakura.remove(), removeTime);
+        }
+
+
+        
+        // 开始对话
+        function startDialogue(nodeKey) {
+            if (isProcessing) {
+                return;
+            }
+            isProcessing = true;
+            
+            let node = dialogueTree[nodeKey];
+            
+            // 特殊处理：如果object_memory节点不存在，动态创建它
+            if (!node && nodeKey === 'object_memory') {
+                node = {
+                    text: '你怎么看待物件的磨损，如磨圆的杯柄，褪色的围巾？',
+                    speaker: '树灵',
+                    expression: 'gentle',
+                    highlight: '磨损',
+                    options: [
+                        { text: '喜欢保留用旧的物品，习惯了，觉得很契合', next: 'daily_object', property: 'relational' },
+                        { text: '除了有特殊意义的，一般旧了就换了', next: 'digital_photos', property: 'practical' }
+                    ],
+                    sakuraDensity: 'very_slow'
+                };
+                // 将临时节点添加到dialogueTree中
+                    dialogueTree[nodeKey] = node;
+                }
+                
+                if (!node) {
+                    // 5秒后重置处理状态，允许继续游戏
+                    setTimeout(() => { isProcessing = false; }, 5000);
+                    return;
+                }
+
+            // 更新角色立绘和表情
+            speakerName.textContent = node.speaker;
+            characterSprite.style.backgroundImage = `url(${characterSprites[node.speaker][node.expression]})`;
+            if (isFirstLoad) {
+                characterContainer.classList.add('active');
+                isFirstLoad = false;
+            }
+
+            setSakuraDensity(node.sakuraDensity);
+
+            // 重置文本
+            mainText.textContent = '';
+            optionsContainer.classList.remove('active');
+            typingCursor.style.opacity = '1';
+            backgroundDim.classList.remove('active');
+
+            // 特殊处理详细祈愿对话，使用卷轴弹窗
+            if (nodeKey === 'comment_sakura') {
+                // 显示卷轴弹窗
+                const overlay = document.getElementById('scroll-overlay');
+                const modal = document.getElementById('scroll-modal');
+                const modalContent = document.getElementById('scroll-modal-content');
+                const closeBtn = document.getElementById('scroll-close');
+                
+                // 更新角色立绘和表情
+                speakerName.textContent = node.speaker;
+                characterSprite.style.backgroundImage = `url(${characterSprites[node.speaker][node.expression]})`;
+                
+                setSakuraDensity(node.sakuraDensity);
+                
+                // 清空主文本，暂不显示选项
+                mainText.textContent = '';
+                optionsContainer.classList.remove('active');
+                
+                // 设置弹窗内容并添加适当的换行排版
+                const formattedText = `爱喝茶学者说他早上8点刚泡了壶明前龙井，把【盖碗】放在书房桌角晾凉，等他下午出门办事回家，【盖碗】就消失了。
+
+这是他学生的毕业礼物，虽然不是很贵但他很珍惜。今天除了他只有三个人进入过房间。
+
+现场：书桌角沾了片干枯的桂花，窗台上有个浅淡的圆印。
+
+你觉得是谁拿走了【盖碗】？`;
+                
+                modalContent.textContent = formattedText;
+                
+                // 显示弹窗并添加淡入动画效果
+                overlay.style.display = 'block';
+                setTimeout(() => {
+                    overlay.style.opacity = '1';
+                    modal.style.display = 'block';
+                    setTimeout(() => {
+                        modal.style.opacity = '1';
+                    }, 10);
+                }, 10);
+                
+                // 关闭按钮事件
+                closeBtn.onclick = () => {
+                    // 添加淡出动画效果
+                    modal.style.opacity = '0';
+                    overlay.style.opacity = '0';
+                    setTimeout(() => {
+                        overlay.style.display = 'none';
+                        modal.style.display = 'none';
+                        isProcessing = false;
+                        // 显示选项
+                        showOptions(node.options);
+                    }, 300);
+                };
+                
+                return;
+            }
+            
+            // 文本逐字显示
+            setTimeout(() => {
+                const sentence = node.text;
+                let charIndex = 0;
+                const typeInterval = setInterval(() => {
+                    if (charIndex < sentence.length) {
+                        mainText.textContent += sentence[charIndex];
+                        // 关键词高亮处理
+                        if (node.highlight && 
+                            charIndex >= node.highlight.length - 1 &&
+                            sentence.substring(charIndex - node.highlight.length + 1, charIndex + 1) === node.highlight) {
+                            const text = mainText.textContent;
+                            const highlighted = text.replace(node.highlight, `<span class="highlight">${node.highlight}</span>`);
+                            mainText.innerHTML = highlighted;
+                        }
+                        // 根据角色表情调整抖动幅度
+                        const shakeAmp = node.expression === 'serious' ? 0.5 : 
+                                         node.expression === 'smile' ? 1.5 : 1;
+                        mainText.style.transform = `translateY(${Math.random() * shakeAmp * 2 - shakeAmp}px)`;
+                        setTimeout(() => {
+                            mainText.style.transform = 'translateY(0)';
+                        }, 50);
+                        charIndex++;
+                    } else {
+                        clearInterval(typeInterval);
+                        typingCursor.style.opacity = '0';
+                        
+                        if (node.next === 'end') {
+                            setTimeout(() => {
+                                triggerTransition(() => {
+                                    characterContainer.style.opacity = '0';
+                                    document.querySelector('.text-box').style.opacity = '0';
+                                    setTimeout(analyzeProperties, 800);
+                                });
+                            }, 2000);
+                        } else {
+                            setTimeout(() => showOptions(node.options), 800);
+                        }
+                    }
+                }, 120);
+            }, 300);
+        }
+
+        // 显示选项
+        function showOptions(options) {
+            optionsContainer.innerHTML = '';
+            options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = option.text;
+                btn.style.opacity = '0';
+                btn.style.transform = 'translateY(10px)';
+                btn.style.transition = `all 0.3s ease ${index * 0.1}s`;
+                btn.addEventListener('click', () => {
+                    userProperties.push(option.property);
+                    
+                    // 特殊处理：如果是"注重食材的搭配"选项，直接创建临时节点
+                    if (option.text.includes('注重食材的搭配')) {
+                        // 直接跳转到一个临时的object_memory处理函数
+                        optionsContainer.classList.remove('active');
+                        backgroundDim.classList.remove('active');
+                        createBurstSakura(8);
+                        triggerTransition(() => {
+                            // 手动设置并显示object_memory节点内容
+                            speakerName.textContent = '树灵';
+                            characterSprite.style.backgroundImage = `url(${characterSprites['树灵']['gentle']})`;
+                            setSakuraDensity('very_slow');
+                            mainText.textContent = '';
+                            typingCursor.style.opacity = '1';
+                            
+                            // 显示文本
+                            const sentence = '你怎么看待物件的磨损，如磨圆的杯柄，褪色的围巾？';
+                            let charIndex = 0;
+                            const typeInterval = setInterval(() => {
+                                if (charIndex < sentence.length) {
+                                    mainText.textContent += sentence[charIndex];
+                                    charIndex++;
+                                } else {
+                                    clearInterval(typeInterval);
+                                    typingCursor.style.opacity = '0';
+                                    
+                                    // 显示选项
+                                    setTimeout(() => {
+                                        optionsContainer.innerHTML = '';
+                                        const objOptions = [
+                                            { text: '喜欢保留用旧的物品，习惯了，觉得很契合', next: 'daily_object', property: 'relational' },
+                                            { text: '除了有特殊意义的，一般旧了就换了', next: 'digital_photos', property: 'practical' }
+                                        ];
+                                        objOptions.forEach((opt, idx) => {
+                                            const optBtn = document.createElement('button');
+                                            optBtn.className = 'option-btn';
+                                            optBtn.textContent = opt.text;
+                                            optBtn.style.opacity = '0';
+                                            optBtn.style.transform = 'translateY(10px)';
+                                            optBtn.style.transition = `all 0.3s ease ${idx * 0.1}s`;
+                                            optBtn.addEventListener('click', () => {
+                                                userProperties.push(opt.property);
+                                                optionsContainer.classList.remove('active');
+                                                backgroundDim.classList.remove('active');
+                                                createBurstSakura(8);
+                                                triggerTransition(() => {
+                                                    startDialogue(opt.next);
+                                                });
+                                            });
+                                            optionsContainer.appendChild(optBtn);
+                                            setTimeout(() => {
+                                                optBtn.style.opacity = '1';
+                                                optBtn.style.transform = 'translateY(0)';
+                                            }, 100);
+                                        });
+                                        setTimeout(() => {
+                                            optionsContainer.classList.add('active');
+                                            backgroundDim.classList.add('active');
+                                            isProcessing = false;
+                                        }, 100);
+                                    }, 800);
+                                }
+                            }, 120);
+                        });
+                    } else {
+                        // 普通选项处理
+                        currentNode = option.next;
+                        optionsContainer.classList.remove('active');
+                        backgroundDim.classList.remove('active');
+                        createBurstSakura(8);
+                        triggerTransition(() => {
+                            startDialogue(currentNode);
+                        });
+                    }
+                });
+                optionsContainer.appendChild(btn);
+                
+                // 选项逐个淡入
+                setTimeout(() => {
+                    btn.style.opacity = '1';
+                    btn.style.transform = 'translateY(0)';
+                }, 100);
+            });
+
+            setTimeout(() => {
+                optionsContainer.classList.add('active');
+                backgroundDim.classList.add('active');
+                isProcessing = false;
+            }, 100);
+        }
+
+        // 分析属性并匹配礼物
+        function analyzeProperties() {
+            const propertyCount = {};
+            userProperties.forEach(prop => {
+                propertyCount[prop] = (propertyCount[prop] || 0) + 1;
+            });
+
+            let bestGiftId = 1;
+            let maxScore = -Infinity;
+            
+            // 添加权重因子，为每个钥匙设置一个权重，避免某些钥匙总是优先
+            const giftWeights = {
+                1: 0.9,    // 光影之钥 - 降低权重
+                2: 1.0,    // 温暖之钥
+                3: 1.05,   // 芬芳之钥 - 略微提升
+                4: 1.05,   // 透明之钥 - 略微提升
+                5: 1.0     // 悦乐之钥
+            };
+            
+            Object.keys(giftMap).forEach(giftId => {
+                const gift = giftMap[giftId];
+                let score = 0;
+                
+                // 计算每个属性的出现次数，并考虑属性稀有度（出现次数越少的属性权重越高）
+                const uniqueProperties = new Set(userProperties);
+                gift.properties.forEach(prop => {
+                    const propCount = propertyCount[prop] || 0;
+                    // 为每个礼物的属性计算分数：出现次数 * (1 + 稀有度因子)
+                    // 稀有度因子：基于属性在总选择中的出现频率的倒数
+                    const rarityFactor = uniqueProperties.size > 0 ? 1 / (uniqueProperties.size / 10) : 0;
+                    score += propCount * (1 + rarityFactor * 0.1);
+                });
+                
+                // 应用礼物特定的权重
+                const weightedScore = score * (giftWeights[giftId] || 1.0);
+                
+                // 对于得分相同的情况，增加随机性
+                if (weightedScore === maxScore) {
+                    // 50%的概率替换当前最佳礼物
+                    if (Math.random() > 0.5) {
+                        maxScore = weightedScore;
+                        bestGiftId = giftId;
+                    }
+                } else if (weightedScore > maxScore) {
+                    maxScore = weightedScore;
+                    bestGiftId = giftId;
+                }
+            });
+
+            const bestGift = giftMap[bestGiftId];
+            // 显示礼物
+            giftName.innerHTML = `获得了【${bestGift.name}】`;
+            giftDesc.innerHTML = `${bestGift.desc}`;
+            setTimeout(() => {
+                giftReveal.classList.add('active');
+                // 最终樱花爆发
+                setTimeout(() => {
+                    for (let i = 0; i < 80; i++) {
+                        const layer = Math.random() < 0.3 ? 'foreground' : (Math.random() < 0.5 ? 'middle' : 'background');
+                        createBurstSakura(1, layer);
+                    }
+                }, 800);
+            }, 500);
+        }
+
+        // 点击爆发樱花
+        function createBurstSakura(count, layer = 'foreground') {
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+            
+            for (let i = 0; i < count; i++) {
+                const sakura = document.createElement('div');
+                sakura.classList.add('sakura', layer);
+                const size = Math.random() * 10 + 8;
+                sakura.style.width = `${size}px`;
+                sakura.style.height = `${size}px`;
+                sakura.style.left = `${centerX}px`;
+                sakura.style.top = `${centerY}px`;
+                sakura.style.opacity = layer === 'foreground' ? '0.9' : (layer === 'middle' ? '0.6' : '0.3');
+                sakura.style.animation = 'none';
+                
+                // 随机角度和距离，模拟爆炸轨迹
+                const angle = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+                const distance = Math.random() * 200 + 80;
+                const destX = centerX + Math.cos(angle) * distance;
+                const destY = centerY + Math.sin(angle) * distance;
+                
+                setTimeout(() => {
+                    sakura.style.transition = 'all 1s cubic-bezier(0.34, 1.56, 0.64, 1)';
+                    sakura.style.left = `${destX}px`;
+                    sakura.style.top = `${destY}px`;
+                    sakura.style.opacity = '0';
+                }, 50);
+                
+                document.body.appendChild(sakura);
+                setTimeout(() => sakura.remove(), 1200);
+            }
+        }
+
+        // 主界面按钮事件
+        document.getElementById('start-btn').addEventListener('click', () => {
+            // 显示加载指示器和进度条
+            const loadingIndicator = document.getElementById('loading-indicator');
+            const progressContainer = document.getElementById('progress-container');
+            const progressBar = document.getElementById('progress-bar');
+            
+            loadingIndicator.style.opacity = '1';
+            progressContainer.style.opacity = '1';
+            loadingIndicator.classList.add('active');
+            progressContainer.classList.add('active');
+            
+            // 初始化进度条
+            progressBar.style.width = '0%';
+            
+            // 模拟加载进度
+            let progress = 0;
+            const progressInterval = setInterval(() => {
+                progress += 2;
+                progressBar.style.width = `${progress}%`;
+                
+                if (progress >= 100) {
+                    clearInterval(progressInterval);
+                    // 完成加载后隐藏加载指示器
+                    setTimeout(() => {
+                        loadingIndicator.style.opacity = '0';
+                        progressContainer.style.opacity = '0';
+                        loadingIndicator.classList.remove('active');
+                        progressContainer.classList.remove('active');
+                    }, 300);
+                }
+            }, 30);
+            
+            // 重置游戏状态
+            currentNode = 'start';
+            userProperties = [];
+            isFirstLoad = true;
+            
+            // 添加过渡效果
+            document.getElementById('main-menu').classList.add('hidden');
+            
+            // 初始化视觉小说但不显示
+            initNovel();
+            
+            // 800ms后主菜单淡出完成，开始同时处理背景和novel-container的过渡
+            setTimeout(() => {
+                const novelContainer = document.getElementById('novel-container');
+                
+                // 为背景图添加淡出效果
+                // 检查mainBackground是否存在，避免未定义错误
+                const mainBackground = document.getElementById('main-background');
+                if (mainBackground) {
+                    mainBackground.style.transition = 'opacity 1s ease-out';
+                    mainBackground.style.opacity = '0';
+                }
+                
+                // 为novel-container设置初始状态并添加淡入效果
+                novelContainer.style.opacity = '0';
+                novelContainer.classList.add('active');
+                
+                // 小延迟后开始淡入novel-container，与背景淡出形成重叠
+                setTimeout(() => {
+                    novelContainer.style.transition = 'opacity 1s ease-in';
+                    novelContainer.style.opacity = '1';
+                    // 应用mix-blend-mode效果
+                    novelContainer.style.mixBlendMode = 'screen';
+                    
+                    // 淡出完成后彻底隐藏背景图
+                    setTimeout(() => {
+                        if (mainBackground) {
+                            mainBackground.style.display = 'none';
+                            mainBackground.style.opacity = '1'; // 重置opacity以便下次使用
+                        }
+                    }, 1000);
+                }, 200);
+            }, 800);
+        });
+
+        // 全局点击特效
+        document.addEventListener('click', (e) => {
+            // 检查giftReveal元素是否存在
+            const giftReveal = document.getElementById('gift-reveal') || { classList: { contains: () => false } };
+            if (e.target.classList.contains('option-btn') || giftReveal.classList.contains('active') || 
+                e.target.classList.contains('start-btn')) return;
+            
+            const clickSakura = document.createElement('div');
+            clickSakura.classList.add('click-sakura');
+            const sakuraSize = Math.random() * 10 + 15;
+            clickSakura.style.width = `${sakuraSize}px`;
+            clickSakura.style.height = `${sakuraSize}px`;
+            clickSakura.style.left = `${e.clientX - sakuraSize/2}px`;
+            clickSakura.style.top = `${e.clientY - sakuraSize/2}px`;
+            document.body.appendChild(clickSakura);
+            setTimeout(() => clickSakura.remove(), 1500);
+
+            const ripple = document.createElement('div');
+            ripple.classList.add('ripple');
+            ripple.style.width = '0px';
+            ripple.style.height = '0px';
+            ripple.style.left = `${e.clientX}px`;
+            ripple.style.top = `${e.clientY}px`;
+            ripple.style.transform = 'translate(-50%, -50%)';
+            document.body.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 1200);
+        });
+
+        // 初始化视觉小说
+        function initNovel() {
+            // 首次加载时不使用完整的过渡效果，避免变暗卡顿
+            if (isFirstLoad) {
+                // 直接设置樱花密度和生成少量樱花
+                setSakuraDensity('normal');
+                for (let i = 0; i < 10; i++) {
+                    const layer = Math.random() < 0.3 ? 'foreground' : (Math.random() < 0.5 ? 'middle' : 'background');
+                    createSakura(layer, '3-12', '10-30');
+                }
+                // 直接开始对话，无延迟过渡
+                setTimeout(() => startDialogue(currentNode), 300);
+            } else {
+                // 后续场景仍使用过渡效果
+                triggerTransition(() => {
+                    setSakuraDensity('normal');
+                    for (let i = 0; i < 10; i++) {
+                        const layer = Math.random() < 0.3 ? 'foreground' : (Math.random() < 0.5 ? 'middle' : 'background');
+                        createSakura(layer, '3-12', '10-30');
+                    }
+                    setTimeout(() => startDialogue(currentNode), 500);
+                });
+            }
+        }
+
+        // 初始化樱花
+        window.addEventListener('load', () => {
+            // 预生成一些樱花
+            for (let i = 0; i < 20; i++) {
+                const layer = Math.random() < 0.3 ? 'foreground' : (Math.random() < 0.5 ? 'middle' : 'background');
+                createSakura(layer, '5-15', '10-25');
+            }
+        });
+    </script>
+</body>
+</html>
